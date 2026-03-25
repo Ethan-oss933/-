@@ -1,0 +1,3158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>午休请假系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header-section {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            text-align: left;
+            color: #3a5a85;
+            margin: 0;
+            font-size: 2.5rem;
+            animation: fadeIn 1s ease-in-out;
+        }
+
+        .flip-clock {
+            font-family: 'Courier New', monospace;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #4a6fa5;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .flip-clock-digit {
+            position: relative;
+            width: 40px;
+            height: 60px;
+            perspective: 100px;
+        }
+
+        .flip-clock-card {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+        }
+
+        .flip-clock-front, .flip-clock-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f0f4f8;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            backface-visibility: hidden;
+            transition: all 0.6s ease;
+        }
+
+        .flip-clock-back {
+            transform: rotateX(180deg);
+        }
+
+        .flip-clock-card.flipping .flip-clock-front {
+            transform: rotateX(-180deg);
+        }
+
+        .flip-clock-card.flipping .flip-clock-back {
+            transform: rotateX(0);
+        }
+
+        .flip-clock-separator {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #4a6fa5;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .refreshing #refresh-icon {
+            animation: spin 1s linear infinite;
+        }
+
+        .header-btn {
+            background-color: #4a6fa5;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 8px 15px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            font-size: 14px;
+            position: relative;
+        }
+
+        .header-btn:hover {
+            background-color: #3a5a85;
+            transform: scale(1.05);
+            box-shadow: 0 2px 5px rgba(74, 111, 165, 0.3);
+        }
+
+        .header-btn:active {
+            transform: scale(0.98);
+        }
+
+        .input-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            gap: 20px;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        .input-groups {
+            display: flex;
+            gap: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-group label {
+            font-weight: bold;
+            color: #555;
+        }
+
+        .input-group input {
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #4a6fa5;
+            box-shadow: 0 0 0 3px rgba(74, 111, 165, 0.1);
+        }
+
+        .edit-status {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .edit-status.allowed {
+            background-color: #e8f5e8;
+            color: #2e7d32;
+            border: 1px solid #c8e6c9;
+        }
+
+        .edit-status.locked {
+            background-color: #ffebee;
+            color: #c62828;
+            border: 1px solid #ffcdd2;
+        }
+
+        /* 成功提示框样式 */
+        .success-message {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #4caf50;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 1000;
+            min-width: 300px;
+            max-width: 500px;
+            animation: slideDown 0.3s ease-out;
+            display: none;
+        }
+
+        .success-message #success-text {
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .success-message #close-success {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            margin-left: 15px;
+            padding: 0;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.25s ease;
+            border-radius: 50%;
+        }
+
+        .success-message #close-success:hover {
+            opacity: 0.8;
+            transform: scale(1.2);
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .success-message #close-success:active {
+            transform: scale(0.9);
+        }
+
+        @keyframes slideDown {
+            from {
+                top: -100px;
+                opacity: 0;
+            }
+            to {
+                top: 20px;
+                opacity: 1;
+            }
+        }
+
+        .calendar-section {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 30px;
+            animation: fadeIn 0.8s ease-in-out;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .calendar-header h2 {
+            color: #4a6fa5;
+            font-size: 1.5rem;
+        }
+
+        .calendar-header button {
+            background-color: #4a6fa5;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 8px 15px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .calendar-header button:hover {
+            background-color: #3a5a85;
+            transform: scale(1.08);
+            box-shadow: 0 4px 12px rgba(74, 111, 165, 0.3);
+        }
+        
+        .calendar-header button:active {
+            transform: scale(0.98);
+        }
+
+        .calendar-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+            margin-bottom: 10px;
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto 10px auto;
+        }
+
+        .admin-calendar-section .calendar-weekdays {
+            margin: 0 0 10px 0;
+            max-width: none;
+            gap: 10px;
+        }
+
+        .calendar-weekdays div {
+            text-align: center;
+            font-weight: bold;
+            color: #666;
+            padding: 10px;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .calendar-weekdays {
+                gap: 5px;
+            }
+            
+            .calendar-weekdays div {
+                padding: 8px 4px;
+                font-size: 12px;
+            }
+            
+            .calendar-days {
+                gap: 5px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .calendar-weekdays {
+                gap: 3px;
+            }
+            
+            .calendar-weekdays div {
+                padding: 6px 2px;
+                font-size: 11px;
+            }
+            
+            .calendar-days {
+                gap: 3px;
+            }
+        }
+
+        .calendar-days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+            max-width: 800px;
+            margin: 0 auto;
+            min-height: 420px;
+            grid-auto-rows: minmax(50px, 1fr);
+            transition: all 0.3s ease-out;
+            will-change: opacity, transform;
+        }
+
+        .calendar-day {
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            position: relative;
+            will-change: transform, box-shadow;
+        }
+
+        .calendar-day:hover {
+            border: 2px solid #4a6fa5;
+            transform: translateY(-2px);
+        }
+        
+        .calendar-day.today {
+            font-weight: bold;
+            font-size: 1.4em;
+            color: #4a6fa5;
+            border: 2px solid #4a6fa5;
+            background-color: rgba(74, 111, 165, 0.05);
+        }
+
+        .calendar-day.leave {
+            background-color: #ffdddd;
+            border-color: #ff9999;
+        }
+
+        .calendar-day.other-month {
+            color: #ccc;
+        }
+
+        #admin-btn {
+            background-color: #4a6fa5;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #admin-btn:hover {
+            background-color: #3a5a85;
+            transform: scale(1.08);
+            box-shadow: 0 4px 12px rgba(74, 111, 165, 0.3);
+        }
+        
+        #admin-btn:active {
+            transform: scale(0.98);
+        }
+
+        .checkin-section {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        #checkin-btn {
+            background-color: #4caf50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        #checkin-btn:hover {
+            background-color: #45a049;
+            transform: scale(1.08);
+            box-shadow: 0 6px 16px rgba(76, 175, 80, 0.4);
+        }
+
+        #checkin-btn:active {
+            transform: scale(0.98);
+        }
+
+        #checkin-btn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        #delete-user {
+            background-color: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        #delete-user:hover:not(:disabled) {
+            background-color: #ee5a5a;
+            transform: scale(1.08);
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.4);
+        }
+
+        #delete-user:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        #delete-user:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .zoom-btn {
+            background-color: #4a6fa5;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 5px 10px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .zoom-btn:hover {
+            background-color: #3a5a85;
+            transform: scale(1.08);
+            box-shadow: 0 4px 12px rgba(74, 111, 165, 0.3);
+        }
+
+        .zoom-btn:active {
+            transform: scale(0.98);
+        }
+
+        #exit-fullscreen {
+            background-color: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 5px 15px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #exit-fullscreen:hover {
+            background-color: #ee5a5a;
+            transform: scale(1.08);
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.4);
+        }
+
+        #exit-fullscreen:active {
+            transform: scale(0.98);
+        }
+
+        .admin-panel {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 95%;
+            max-width: 1200px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            display: none;
+            z-index: 1000;
+            animation: slideDown 0.5s ease-out;
+        }
+
+        .admin-panel.active {
+            display: block;
+        }
+
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 30px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .admin-header h2 {
+            display: block;
+            color: #4a6fa5;
+            font-size: 1.5rem;
+            margin: 0;
+        }
+
+        .admin-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #log-btn {
+            background-color: #4a6fa5;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 8px 15px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        #log-btn:hover {
+            background-color: #3a5a85;
+            transform: scale(1.05);
+        }
+
+        #close-interface-btn {
+            background-color: #666;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 8px 15px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        #close-interface-btn:hover {
+            background-color: #555;
+            transform: scale(1.05);
+        }
+
+        .admin-content-btn {
+            background-color: #4a6fa5;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 8px 15px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .admin-content-btn:hover {
+            background-color: #3a5a85;
+            transform: scale(1.05);
+        }
+
+        .close-button-container {
+            position: relative;
+            width: 80px;
+            height: 40px;
+            overflow: hidden;
+            border-radius: 5px;
+        }
+
+        #close-admin {
+            background-color: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 5px 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: absolute;
+            right: -80px;
+            top: 0;
+            width: 80px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #close-admin:hover {
+            background-color: #ee5a5a;
+        }
+
+        #close-admin.active {
+            right: 0;
+        }
+
+        .admin-calendar-section {
+            padding: 30px;
+            min-height: 500px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .admin-calendar-content {
+            display: grid;
+            grid-template-columns: 1fr 280px;
+            gap: 20px;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        #admin-calendar-days {
+            min-height: 400px;
+            transition: all 0.3s ease;
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+            grid-auto-rows: 1fr;
+            width: 100%;
+        }
+
+        #admin-calendar-days .calendar-day {
+            aspect-ratio: 1;
+            min-height: 40px;
+        }
+
+        .leave-list {
+            background-color: #f9f9f9;
+            border-radius: 5px;
+            padding: 15px;
+            height: fit-content;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            #admin-calendar-days {
+                gap: 5px;
+            }
+            
+            #admin-calendar-days .calendar-day {
+                min-height: 30px;
+            }
+            
+            .admin-calendar-section .calendar-weekdays {
+                gap: 5px;
+            }
+            
+            .admin-calendar-section .calendar-weekdays div {
+                padding: 8px 4px;
+                font-size: 12px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            #admin-calendar-days {
+                gap: 3px;
+            }
+            
+            #admin-calendar-days .calendar-day {
+                min-height: 25px;
+                font-size: 12px;
+            }
+            
+            .admin-calendar-section .calendar-weekdays {
+                gap: 3px;
+            }
+            
+            .admin-calendar-section .calendar-weekdays div {
+                padding: 6px 2px;
+                font-size: 11px;
+            }
+        }
+
+        .leave-list {
+            background-color: #f9f9f9;
+            border-radius: 5px;
+            padding: 15px;
+            height: fit-content;
+        }
+
+        .leave-list-content {
+            transition: all 0.3s ease-out;
+            will-change: opacity, transform;
+        }
+
+        .leave-list h3 {
+            color: #4a6fa5;
+            margin-bottom: 15px;
+        }
+
+        .leave-item {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .leave-item:last-child {
+            border-bottom: none;
+        }
+
+        .leave-item .class {
+            font-weight: bold;
+        }
+
+        .leave-item.header {
+            font-weight: bold;
+            background-color: #f0f4f8;
+            border-bottom: 2px solid #4a6fa5;
+        }
+
+        .leave-item .checkin-status {
+            text-align: center;
+        }
+
+        .checkin-status.checked-in {
+            color: #2e7d32;
+            font-weight: bold;
+        }
+
+        .checkin-status.not-checked-in {
+            color: #c62828;
+            font-weight: bold;
+        }
+
+        .checkin-status.absent {
+            color: #ff8f00;
+            font-weight: bold;
+        }
+
+        .context-menu {
+            position: fixed;
+            background-color: white;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            display: none;
+            z-index: 1001;
+            animation: fadeIn 0.2s ease-in-out;
+        }
+
+        .context-menu.active {
+            display: block;
+        }
+
+        .context-menu-item {
+            padding: 10px 15px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .context-menu-item:hover {
+            background-color: #f0f4f8;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1002;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            width: 90%;
+            max-width: 400px;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        #error-modal .modal-content {
+            border-left: 4px solid #ff6b6b;
+            background-color: #fff5f5;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transform: translateY(-10px);
+            animation: slideDown 0.3s ease-out forwards;
+        }
+
+        #error-modal h3 {
+            color: #ff6b6b;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            font-size: 18px;
+        }
+
+        #error-modal h3::before {
+            content: "⚠️";
+            margin-right: 10px;
+            font-size: 20px;
+        }
+
+        #error-message {
+            margin-bottom: 20px;
+            line-height: 1.5;
+            color: #333;
+            padding: 10px;
+            background-color: rgba(255, 107, 107, 0.1);
+            border-radius: 4px;
+        }
+
+        .modal-content h3 {
+            color: #4a6fa5;
+            margin-bottom: 20px;
+        }
+
+        .modal-content input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-size: 16px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .modal-buttons button {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #password-submit {
+            background-color: #4a6fa5;
+            color: white;
+        }
+
+        #password-submit:hover {
+            background-color: #3a5a85;
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(74, 111, 165, 0.3);
+        }
+
+        #password-submit:active {
+            transform: scale(0.98);
+        }
+
+        #password-cancel, #error-close {
+            background-color: #666;
+            color: white;
+            border-radius: 8px;
+        }
+
+        #password-cancel:hover, #error-close:hover {
+            background-color: #555;
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(102, 102, 102, 0.3);
+        }
+
+        #password-cancel:active, #error-close:active {
+            transform: scale(0.98);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .input-section {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .admin-calendar-content {
+                grid-template-columns: 1fr;
+            }
+
+            .calendar-days {
+                gap: 5px;
+            }
+
+            .calendar-day {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-section">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <img src="/image/logo.png" alt="系统 logo" style="max-height: 60px; max-width: 100px; border-radius: 5px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);">
+                <h1>午休请假</h1>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <button id="feedback-btn" class="header-btn">
+                    反馈
+                    <span id="feedback-notification" style="display: none; position: absolute; top: -5px; right: -5px; width: 10px; height: 10px; background-color: red; border-radius: 50%;"></span>
+                </button>
+                <button id="announcement-btn" class="header-btn">公告</button>
+                <button id="instructions-btn" class="header-btn">使用说明</button>
+                <div class="flip-clock" id="clock">
+                    <div class="flip-clock-digit">
+                        <div class="flip-clock-card">
+                            <div class="flip-clock-front" id="hours-front">00</div>
+                            <div class="flip-clock-back" id="hours-back">00</div>
+                        </div>
+                    </div>
+                    <div class="flip-clock-separator">:</div>
+                    <div class="flip-clock-digit">
+                        <div class="flip-clock-card">
+                            <div class="flip-clock-front" id="minutes-front">00</div>
+                            <div class="flip-clock-back" id="minutes-back">00</div>
+                        </div>
+                    </div>
+                    <div class="flip-clock-separator">:</div>
+                    <div class="flip-clock-digit">
+                        <div class="flip-clock-card">
+                            <div class="flip-clock-front" id="seconds-front">00</div>
+                            <div class="flip-clock-back" id="seconds-back">00</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="input-section">
+            <div class="input-groups">
+                <div class="input-group">
+                    <label for="class-input">班级：</label>
+                    <input type="text" id="class-input" required pattern="[A-Z0-9]+" title="只能输入大写字母和数字">
+                </div>
+                <div class="input-group">
+                    <label for="name-input">姓名：</label>
+                    <input type="text" id="name-input" required pattern="[\u4e00-\u9fa5]{1,5}" title="请输入1-5个中文字符">
+                </div>
+                <div class="input-group">
+                    <label for="user-password">密码：</label>
+                    <input type="password" id="user-password" placeholder="第一次输入为注册密码" required>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 成功提示框 -->
+        <div class="success-message" id="success-message">
+            <span id="success-text"></span>
+            <button id="close-success">×</button>
+        </div>
+        
+        <div class="edit-status" id="edit-status">
+            <span id="status-text"></span>
+        </div>
+        
+        <div class="calendar-section">
+            <div class="calendar-header">
+                <button id="prev-month">←</button>
+                <h2 id="current-month"></h2>
+                <button id="next-month">→</button>
+            </div>
+            <div class="calendar-weekdays">
+                <div>日</div>
+                <div>一</div>
+                <div>二</div>
+                <div>三</div>
+                <div>四</div>
+                <div>五</div>
+                <div>六</div>
+            </div>
+            <div class="calendar-days" id="calendar-days"></div>
+        </div>
+        
+        <div class="admin-actions-section" style="display: flex; justify-content: center; gap: 20px; margin-top: 30px;">
+            <button id="admin-btn">管理员</button>
+            <div class="checkin-section" id="checkin-section">
+                <button id="checkin-btn" style="display: none;">签到</button>
+            </div>
+            <button id="delete-user" disabled>删除本用户</button>
+        </div>
+    </div>
+    
+    <div class="admin-panel" id="admin-panel">
+        <div class="admin-header">
+            <h2>管理员界面</h2>
+            <div class="admin-header-actions">
+                <button id="log-btn">日志</button>
+                <button id="admin-announcement-btn" class="admin-content-btn">公告</button>
+                <button id="admin-instructions-btn" class="admin-content-btn">使用说明</button>
+                <button id="admin-feedback-btn" class="admin-content-btn">反馈管理</button>
+                <button id="close-interface-btn">关闭界面</button>
+                <div class="close-button-container" id="close-button-container">
+                    <button id="close-admin">关闭</button>
+                </div>
+            </div>
+        </div>
+        <div class="admin-calendar-section">
+            <div class="calendar-header">
+                <button id="admin-prev-month">←</button>
+                <h2 id="admin-current-month"></h2>
+                <button id="admin-next-month">→</button>
+            </div>
+            <div class="admin-calendar-content">
+                <div style="width: 100%;">
+                    <div class="calendar-weekdays">
+                        <div>日</div>
+                        <div>一</div>
+                        <div>二</div>
+                        <div>三</div>
+                        <div>四</div>
+                        <div>五</div>
+                        <div>六</div>
+                    </div>
+                    <div class="calendar-days" id="admin-calendar-days"></div>
+                </div>
+                <div class="leave-list" id="leave-list">
+                    <h3>请假列表</h3>
+                    <div class="leave-list-content"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="context-menu" id="context-menu">
+        <div class="context-menu-item" id="leave-option">请假</div>
+        <div class="context-menu-item" id="cancel-option">撤销</div>
+    </div>
+    
+    <div class="modal" id="password-modal">
+        <div class="modal-content">
+            <h3>请输入管理员密码</h3>
+            <input type="password" id="password-input">
+            <div class="modal-buttons">
+                <button id="password-submit">确定</button>
+                <button id="password-cancel">取消</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="error-modal">
+        <div class="modal-content">
+            <h3>错误</h3>
+            <p id="error-message"></p>
+            <button id="error-close">确定</button>
+        </div>
+    </div>
+    
+    <!-- 公告模态窗口 -->
+    <div class="modal" id="announcement-modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3>公告</h3>
+                <button id="close-announcement" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #666;">×</button>
+            </div>
+            <div id="announcement-content" style="min-height: 300px; padding: 20px; background-color: #f9f9f9; border-radius: 5px; overflow-y: auto;">
+                <!-- 公告内容将在这里显示 -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- 使用说明模态窗口 -->
+    <div class="modal" id="instructions-modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3>使用说明</h3>
+                <button id="close-instructions" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #666;">×</button>
+            </div>
+            <div id="instructions-content" style="min-height: 300px; padding: 20px; background-color: #f9f9f9; border-radius: 5px; overflow-y: auto;">
+                <!-- 使用说明内容将在这里显示 -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- 管理员公告编辑模态窗口 -->
+    <div class="modal" id="admin-announcement-modal">
+        <div class="modal-content" style="max-width: 700px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3>编辑公告</h3>
+                <button id="close-admin-announcement" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #666;">×</button>
+            </div>
+            <div style="margin-bottom: 20px;">
+                <textarea id="announcement-text" style="width: 100%; min-height: 300px; padding: 15px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; resize: vertical;"></textarea>
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button id="save-announcement" class="header-btn">保存</button>
+                <button id="delete-announcement" class="header-btn" style="background-color: #ff6b6b;">删除</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 管理员使用说明编辑模态窗口 -->
+    <div class="modal" id="admin-instructions-modal">
+        <div class="modal-content" style="max-width: 700px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3>编辑使用说明</h3>
+                <button id="close-admin-instructions" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #666;">×</button>
+            </div>
+            <div style="margin-bottom: 20px;">
+                <textarea id="instructions-text" style="width: 100%; min-height: 300px; padding: 15px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; resize: vertical;"></textarea>
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button id="save-instructions" class="header-btn">保存</button>
+                <button id="delete-instructions" class="header-btn" style="background-color: #ff6b6b;">删除</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 反馈提交模态窗口 -->
+    <div class="modal" id="feedback-modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3>反馈中心</h3>
+                <button id="close-feedback" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #666;">×</button>
+            </div>
+            <div style="display: flex; gap: 20px; margin-bottom: 20px;">
+                <button id="feedback-submit-tab" class="header-btn" style="flex: 1;">提交反馈</button>
+                <button id="feedback-history-tab" class="header-btn" style="flex: 1; background-color: #666;">我的反馈</button>
+            </div>
+            <div id="feedback-submit-content">
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: bold;">反馈类型</label>
+                    <select id="feedback-type" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 15px;">
+                        <option value="suggestion">功能建议</option>
+                        <option value="bug">Bug 反馈</option>
+                        <option value="question">问题咨询</option>
+                        <option value="other">其他</option>
+                    </select>
+                    <label style="display: block; margin-bottom: 5px; font-weight: bold;">反馈内容</label>
+                    <textarea id="feedback-content" style="width: 100%; min-height: 200px; padding: 10px; border: 1px solid #ddd; border-radius: 5px; resize: vertical;"></textarea>
+                </div>
+                <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                    <button id="cancel-feedback" class="header-btn" style="background-color: #666;">取消</button>
+                    <button id="submit-feedback" class="header-btn">提交</button>
+                </div>
+            </div>
+            <div id="feedback-history-content" style="display: none; max-height: 400px; overflow-y: auto;">
+                <div id="user-feedback-list"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 管理员反馈查看模态窗口 -->
+    <div class="modal" id="admin-feedback-modal">
+        <div class="modal-content" style="max-width: 700px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3>反馈管理</h3>
+                <button id="close-admin-feedback" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #666;">×</button>
+            </div>
+            <div class="feedback-list" id="feedback-list" style="max-height: 400px; overflow-y: auto; margin-bottom: 20px;">
+                <!-- 反馈列表将在这里显示 -->
+            </div>
+            <div id="feedback-detail" style="display: none; margin-bottom: 20px; padding: 15px; background-color: #f9f9f9; border-radius: 5px;">
+                <h4 id="feedback-detail-title"></h4>
+                <p id="feedback-detail-content"></p>
+                <p id="feedback-detail-info"></p>
+                <div style="margin-top: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: bold;">回复</label>
+                    <textarea id="feedback-reply" style="width: 100%; min-height: 100px; padding: 10px; border: 1px solid #ddd; border-radius: 5px; resize: vertical;"></textarea>
+                </div>
+                <div style="margin-top: 10px; display: flex; gap: 10px; justify-content: flex-end;">
+                    <button id="save-feedback-reply" class="header-btn">保存回复</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 请假列表全屏模式 -->
+    <div class="fullscreen-leave-list" id="fullscreen-leave-list" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: white; z-index: 2000; overflow: auto; opacity: 0; transition: opacity 0.3s ease-out;">
+        <div class="fullscreen-header" style="display: flex; justify-content: space-between; align-items: center; padding: 20px; border-bottom: 1px solid #ddd; background-color: #f9f9f9; position: sticky; top: 0; z-index: 100;">
+            <h2 style="color: #4a6fa5;">请假列表 - 全屏模式</h2>
+            <div style="display: flex; gap: 10px;">
+                <div style="display: flex; gap: 5px;">
+                    <button class="zoom-btn" data-zoom="50%">50%</button>
+                    <button class="zoom-btn" data-zoom="100%">100%</button>
+                    <button class="zoom-btn" data-zoom="150%">150%</button>
+                    <button class="zoom-btn" data-zoom="200%">200%</button>
+                </div>
+                <button id="exit-fullscreen">退出全屏</button>
+            </div>
+        </div>
+        <div class="fullscreen-content" style="padding: 20px;">
+            <div class="leave-list-content" id="fullscreen-leave-list-content"></div>
+        </div>
+    </div>
+    
+    <!-- 日志查看面板 -->
+    <div class="log-panel" id="log-panel" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: white; z-index: 2000; overflow: auto; opacity: 0; transition: opacity 0.3s ease-out;">
+        <div class="log-panel-header" style="display: flex; justify-content: space-between; align-items: center; padding: 20px; border-bottom: 1px solid #ddd; background-color: #f9f9f9; position: sticky; top: 0; z-index: 100;">
+            <h2 style="color: #4a6fa5;">系统日志</h2>
+            <button id="close-log" style="background-color: #ff6b6b; color: white; border: none; border-radius: 5px; padding: 5px 15px; cursor: pointer; transition: all 0.25s ease;">关闭</button>
+        </div>
+        <div class="log-panel-content" style="padding: 20px;">
+            <div class="log-filters" style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+                <input type="text" id="log-search" placeholder="搜索日志..." style="padding: 8px 12px; border: 1px solid #ddd; border-radius: 5px; flex: 1; min-width: 200px;">
+                <select id="log-type" style="padding: 8px 12px; border: 1px solid #ddd; border-radius: 5px;">
+                    <option value="all">所有类型</option>
+                    <option value="login">登录记录</option>
+                    <option value="operation">操作记录</option>
+                </select>
+                <button id="log-refresh" style="background-color: #4a6fa5; color: white; border: none; border-radius: 5px; padding: 8px 15px; cursor: pointer; transition: all 0.25s ease; display: flex; align-items: center; gap: 5px;">
+                    <span id="refresh-icon">↻</span> 刷新
+                </button>
+            </div>
+            <div class="log-list" id="log-list" style="background-color: #f9f9f9; border-radius: 5px; padding: 15px;"></div>
+            <div class="log-pagination" id="log-pagination" style="display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 20px;"></div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 全局变量
+            let currentDate = new Date();
+            let adminDate = new Date();
+            let leaveData = {};
+            let contextMenu = document.getElementById('context-menu');
+            let selectedDay = null;
+            
+            // 初始化时钟
+            updateFlipClock();
+            setInterval(updateFlipClock, 1000);
+            
+            // 更新翻页时钟
+            function updateFlipClock() {
+                const now = new Date();
+                const hours = now.getHours().toString().padStart(2, '0');
+                const minutes = now.getMinutes().toString().padStart(2, '0');
+                const seconds = now.getSeconds().toString().padStart(2, '0');
+                
+                // 更新小时
+                updateDigit('hours', hours);
+                // 更新分钟
+                updateDigit('minutes', minutes);
+                // 更新秒数
+                updateDigit('seconds', seconds);
+            }
+            
+            // 更新单个数字
+            function updateDigit(type, value) {
+                const frontElement = document.getElementById(`${type}-front`);
+                const backElement = document.getElementById(`${type}-back`);
+                const cardElement = frontElement.parentElement;
+                
+                if (frontElement.textContent !== value) {
+                    // 设置背面数字
+                    backElement.textContent = value;
+                    // 添加翻转动画
+                    cardElement.classList.add('flipping');
+                    // 动画结束后更新正面数字并移除动画类
+                    setTimeout(() => {
+                        frontElement.textContent = value;
+                        cardElement.classList.remove('flipping');
+                    }, 600);
+                }
+            }
+            
+            // API基础URL
+            const API_BASE_URL = 'http://localhost:3000/api';
+            
+            // 初始化
+            initCalendar();
+            initAdminCalendar();
+            bindEvents();
+            updateEditStatus();
+            updateCheckinButton();
+            
+            // 每分钟更新一次编辑状态和签到按钮状态
+            setInterval(function() {
+                updateEditStatus();
+                updateCheckinButton();
+            }, 60000);
+            
+            // 更新编辑状态提示
+            function updateEditStatus() {
+                const statusElement = document.getElementById('edit-status');
+                const statusText = document.getElementById('status-text');
+                
+                if (canEditToday()) {
+                    statusElement.className = 'edit-status allowed';
+                    statusText.textContent = '当前状态：可编辑（今日10:00前可修改请假信息）';
+                } else {
+                    statusElement.className = 'edit-status locked';
+                    statusText.textContent = '当前状态：已锁定（今日10:00后无法修改请假信息）';
+                }
+            }
+            
+            // 检查是否可以编辑当天的请假信息（10:00前可编辑）
+            function canEditToday() {
+                const now = new Date();
+                const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 10, 0, 0);
+                return now < today;
+            }
+            
+            // 检查是否可以编辑指定日期的请假信息
+            function canEditDate(date) {
+                const checkDate = new Date(date);
+                const now = new Date();
+                const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                
+                // 如果是今天之前的日期，不能编辑
+                if (checkDate < today) {
+                    return false;
+                }
+                
+                // 如果是今天，检查是否在10:00前
+                if (checkDate.getTime() === today.getTime()) {
+                    return canEditToday();
+                }
+                
+                // 未来日期可以编辑
+                return true;
+            }
+            
+            // 检查是否在签到时间范围内（12:00-13:00）
+            function isCheckinTime() {
+                const now = new Date();
+                const hours = now.getHours();
+                const minutes = now.getMinutes();
+                return hours === 12 || (hours === 13 && minutes === 0);
+            }
+            
+            // 获取用户IP地址
+            function getUserIP() {
+                return new Promise((resolve) => {
+                    // 简单的IP获取方法，实际生产环境可能需要更复杂的实现
+                    fetch('https://api.ipify.org?format=json')
+                        .then(response => response.json())
+                        .then(data => resolve(data.ip))
+                        .catch(() => resolve('127.0.0.1'));
+                });
+            }
+            
+            // 添加登录日志
+            async function addLoginLog(user, content) {
+                try {
+                    const ip = await getUserIP();
+                    const response = await fetch(`${API_BASE_URL}/logs/add`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ type: 'login', user, ip, content })
+                    });
+                    await response.json();
+                } catch (error) {
+                    console.error('添加登录日志失败:', error);
+                }
+            }
+            
+            // 验证密码
+            async function validatePassword(className, name, password) {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/password/validate`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ class_name: className, name, password })
+                    });
+                    const data = await response.json();
+                    if (data.valid) {
+                        // 记录登录日志
+                        await addLoginLog(`${className} - ${name}`, '个人用户登录系统');
+                    }
+                    return data.valid || false;
+                } catch (error) {
+                    console.error('验证密码失败:', error);
+                    return false;
+                }
+            }
+            
+            // 检查是否已设置密码
+            async function hasPassword(className, name) {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/password/check`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ class_name: className, name })
+                    });
+                    const data = await response.json();
+                    return data.hasPassword || false;
+                } catch (error) {
+                    console.error('检查密码失败:', error);
+                    return false;
+                }
+            }
+            
+            // 设置密码（首次设置）
+            async function setPassword(className, name, password) {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/password/set`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ class_name: className, name, password })
+                    });
+                    const data = await response.json();
+                    return data.success || false;
+                } catch (error) {
+                    console.error('设置密码失败:', error);
+                    return false;
+                }
+            }
+            
+            // 检查今天是否已经签到
+            async function hasCheckedInToday() {
+                const currentClass = document.getElementById('class-input').value;
+                const currentName = document.getElementById('name-input').value;
+                
+                if (!currentClass || !currentName) {
+                    return false;
+                }
+                
+                try {
+                    const response = await fetch(`${API_BASE_URL}/checkin/today`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ class_name: currentClass, name: currentName })
+                    });
+                    const data = await response.json();
+                    return data.checkedIn || false;
+                } catch (error) {
+                    console.error('检查签到状态失败:', error);
+                    return false;
+                }
+            }
+            
+            // 检查当天是否有请假记录
+            async function hasLeaveToday() {
+                const currentClass = document.getElementById('class-input').value;
+                const currentName = document.getElementById('name-input').value;
+                
+                if (!currentClass || !currentName) {
+                    return false;
+                }
+                
+                try {
+                    const today = new Date().toISOString().split('T')[0];
+                    const response = await fetch(`${API_BASE_URL}/leaves/get`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ class_name: currentClass, name: currentName })
+                    });
+                    const data = await response.json();
+                    const leaves = data.leaves || [];
+                    return leaves.includes(today);
+                } catch (error) {
+                    console.error('检查请假记录失败:', error);
+                    return false;
+                }
+            }
+            
+            // 检查内容更新并显示通知
+            function checkContentUpdates() {
+                const currentClass = document.getElementById('class-input').value;
+                const currentName = document.getElementById('name-input').value;
+                
+                if (!currentClass || !currentName) {
+                    return;
+                }
+                
+                const userKey = `${currentClass}-${currentName}`;
+                const lastViewedStr = localStorage.getItem(`lastViewed_${userKey}`);
+                const lastViewed = lastViewedStr ? JSON.parse(lastViewedStr) : {};
+                const currentAnnouncement = localStorage.getItem('announcement');
+                const currentInstructions = localStorage.getItem('instructions');
+                
+                const hasUpdates = !lastViewed.announcement || !lastViewed.instructions || 
+                                  lastViewed.announcement !== currentAnnouncement || 
+                                  lastViewed.instructions !== currentInstructions;
+                
+                if (hasUpdates) {
+                    document.getElementById('feedback-notification').style.display = 'block';
+                } else {
+                    document.getElementById('feedback-notification').style.display = 'none';
+                }
+            }
+            
+            // 标记内容为已查看
+            function markContentAsViewed() {
+                const currentClass = document.getElementById('class-input').value;
+                const currentName = document.getElementById('name-input').value;
+                
+                if (!currentClass || !currentName) {
+                    return;
+                }
+                
+                const userKey = `${currentClass}-${currentName}`;
+                const lastViewed = {
+                    announcement: localStorage.getItem('announcement'),
+                    instructions: localStorage.getItem('instructions'),
+                    timestamp: new Date().toISOString()
+                };
+                localStorage.setItem(`lastViewed_${userKey}`, JSON.stringify(lastViewed));
+                document.getElementById('feedback-notification').style.display = 'none';
+            }
+            
+            // 显示或隐藏签到按钮
+            async function updateCheckinButton() {
+                const checkinBtn = document.getElementById('checkin-btn');
+                const checkedIn = await hasCheckedInToday();
+                const hasLeave = await hasLeaveToday();
+                
+                if (isCheckinTime() && !checkedIn && hasLeave) {
+                    checkinBtn.style.display = 'inline-block';
+                } else {
+                    checkinBtn.style.display = 'none';
+                }
+            }
+            
+            // 处理签到操作
+            async function handleCheckin() {
+                const currentClass = document.getElementById('class-input').value;
+                const currentName = document.getElementById('name-input').value;
+                const password = document.getElementById('user-password').value;
+                
+                if (!currentClass || !currentName || !password) {
+                    showError('请先填写班级、姓名和密码');
+                    return;
+                }
+                
+                // 检查是否已设置密码
+                const hasPwd = await hasPassword(currentClass, currentName);
+                if (!hasPwd) {
+                    // 首次设置密码
+                    const success = await setPassword(currentClass, currentName, password);
+                    if (success) {
+                        showSuccess('密码设置成功');
+                    } else {
+                        showError('密码设置失败');
+                        return;
+                    }
+                } else {
+                    // 验证现有密码
+                    const valid = await validatePassword(currentClass, currentName, password);
+                    if (!valid) {
+                        showError('当前密码输入错误');
+                        return;
+                    }
+                }
+                
+                // 检查是否已经签到
+                const checkedIn = await hasCheckedInToday();
+                if (checkedIn) {
+                    showError('今天已经签到过了');
+                    return;
+                }
+                
+                // 添加签到记录
+                try {
+                    const response = await fetch(`${API_BASE_URL}/checkin/add`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ class_name: currentClass, name: currentName })
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        // 显示签到成功提示
+                        alert('签到成功！');
+                        // 隐藏签到按钮
+                        updateCheckinButton();
+                    } else {
+                        showError('签到失败');
+                    }
+                } catch (error) {
+                    console.error('签到失败:', error);
+                    showError('签到失败，请稍后重试');
+                }
+            }
+            
+            // 获取用户请假记录
+            async function getUserLeaves(className, name) {
+                if (!className || !name) {
+                    return [];
+                }
+                
+                try {
+                    const response = await fetch(`${API_BASE_URL}/leaves/get`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ class_name: className, name })
+                    });
+                    const data = await response.json();
+                    return data.leaves || [];
+                } catch (error) {
+                    console.error('获取请假记录失败:', error);
+                    return [];
+                }
+            }
+            
+            // 初始化日历
+            function initCalendar() {
+                renderCalendar(currentDate, 'calendar-days', 'current-month');
+            }
+            
+            // 初始化管理员日历
+            function initAdminCalendar() {
+                renderCalendar(adminDate, 'admin-calendar-days', 'admin-current-month');
+            }
+            
+            // 渲染日历
+            async function renderCalendar(date, daysContainerId, monthContainerId) {
+                const daysContainer = document.getElementById(daysContainerId);
+                const monthContainer = document.getElementById(monthContainerId);
+                
+                // 添加淡出动画
+                daysContainer.style.opacity = '0';
+                
+                // 短暂延迟后更新内容
+                setTimeout(async () => {
+                    // 清空容器
+                    daysContainer.innerHTML = '';
+                
+                // 设置当前月份标题
+                const year = date.getFullYear();
+                const month = date.getMonth();
+                monthContainer.textContent = `${year}年${month + 1}月`;
+                
+                // 获取当月第一天是星期几
+                const firstDay = new Date(year, month, 1).getDay();
+                
+                // 获取当月的天数
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                
+                // 添加上个月的日期
+                const prevMonthDays = new Date(year, month, 0).getDate();
+                for (let i = firstDay - 1; i >= 0; i--) {
+                    const dayElement = document.createElement('div');
+                    dayElement.classList.add('calendar-day', 'other-month');
+                    dayElement.textContent = prevMonthDays - i;
+                    daysContainer.appendChild(dayElement);
+                }
+                
+                // 获取当前用户的请假记录
+                const currentClass = document.getElementById('class-input').value;
+                const currentName = document.getElementById('name-input').value;
+                const userLeaves = await getUserLeaves(currentClass, currentName);
+                
+                // 添加当月的日期
+                for (let i = 1; i <= daysInMonth; i++) {
+                    const dayElement = document.createElement('div');
+                    dayElement.classList.add('calendar-day');
+                    dayElement.textContent = i;
+                    
+                    // 检查是否是今天
+                    const today = new Date();
+                    if (i === today.getDate() && month === today.getMonth() && year === today.getFullYear()) {
+                        dayElement.classList.add('today');
+                    }
+                    
+                    // 检查是否有请假记录（只显示当前用户的）
+                    const dateKey = `${year}-${month + 1}-${i}`;
+                    if (userLeaves.includes(dateKey)) {
+                        dayElement.classList.add('leave');
+                    }
+                    
+                    // 为日期元素添加数据属性，用于事件委托
+                    dayElement.dataset.dateKey = dateKey;
+                    dayElement.dataset.day = i;
+                    dayElement.dataset.month = month;
+                    dayElement.dataset.year = year;
+                    
+                    daysContainer.appendChild(dayElement);
+                }
+                
+                // 添加下个月的日期
+                const totalDays = firstDay + daysInMonth;
+                const remainingDays = 42 - totalDays; // 6行7列
+                for (let i = 1; i <= remainingDays; i++) {
+                    const dayElement = document.createElement('div');
+                    dayElement.classList.add('calendar-day', 'other-month');
+                    dayElement.textContent = i;
+                    daysContainer.appendChild(dayElement);
+                }
+                
+                // 添加淡入动画
+                setTimeout(() => {
+                    daysContainer.style.opacity = '1';
+                }, 50);
+            }, 200);
+            }
+            
+            // 显示上下文菜单
+            async function showContextMenu(e, dateKey, day, month, year) {
+                selectedDay = { dateKey, day, month, year };
+                
+                // 检查是否可以编辑该日期
+                const targetDate = new Date(year, month, day);
+                if (!canEditDate(targetDate)) {
+                    showError('当日的请假信息已锁定，无法修改');
+                    return;
+                }
+                
+                // 显示或隐藏请假/撤销选项
+                const leaveOption = document.getElementById('leave-option');
+                const cancelOption = document.getElementById('cancel-option');
+                
+                // 检查当前用户在该日期是否有请假记录
+                const currentClass = document.getElementById('class-input').value;
+                const currentName = document.getElementById('name-input').value;
+                const userLeaves = await getUserLeaves(currentClass, currentName);
+                const hasCurrentUserLeave = userLeaves.includes(dateKey);
+                
+                if (hasCurrentUserLeave) {
+                    leaveOption.style.display = 'none';
+                    cancelOption.style.display = 'block';
+                } else {
+                    leaveOption.style.display = 'block';
+                    cancelOption.style.display = 'none';
+                }
+                
+                // 定位上下文菜单
+                contextMenu.style.left = e.clientX + 'px';
+                contextMenu.style.top = e.clientY + 'px';
+                contextMenu.classList.add('active');
+            }
+            
+            // 显示请假列表
+            async function showLeaveList(dateKey) {
+                const leaveListContent = document.querySelector('.leave-list-content');
+                
+                // 添加淡出动画
+                leaveListContent.style.opacity = '0';
+                
+                setTimeout(async () => {
+                    leaveListContent.innerHTML = '';
+                    
+                    try {
+                        const response = await fetch(`${API_BASE_URL}/leaves/date/${dateKey}`);
+                        const data = await response.json();
+                        const leaves = data.leaves || [];
+                        
+                        // 添加总人数显示
+                        const totalCountElement = document.createElement('div');
+                        totalCountElement.style.padding = '10px';
+                        totalCountElement.style.backgroundColor = '#f0f4f8';
+                        totalCountElement.style.borderRadius = '5px';
+                        totalCountElement.style.marginBottom = '15px';
+                        totalCountElement.style.fontWeight = 'bold';
+                        totalCountElement.textContent = `总人数：${leaves.length}`;
+                        leaveListContent.appendChild(totalCountElement);
+                        
+                        if (leaves.length > 0) {
+                            // 添加表头
+                            const header = document.createElement('div');
+                            header.classList.add('leave-item', 'header');
+                            header.innerHTML = `
+                                <div class="class">班级</div>
+                                <div class="name">姓名</div>
+                                <div class="checkin-status">签到状态</div>
+                            `;
+                            leaveListContent.appendChild(header);
+                            
+                            for (let i = 0; i < leaves.length; i++) {
+                                const item = leaves[i];
+                                const leaveItem = document.createElement('div');
+                                leaveItem.classList.add('leave-item');
+                                leaveItem.style.opacity = '0';
+                                leaveItem.style.transform = 'translateY(10px)';
+                                leaveItem.style.transition = 'all 0.3s ease';
+                                
+                                // 检查签到状态
+                                const checkinStatus = await getCheckinStatus(dateKey, item.class_name, item.name);
+                                
+                                leaveItem.innerHTML = `
+                                    <div class="class">${item.class_name}</div>
+                                    <div class="name">${item.name}</div>
+                                    <div class="checkin-status ${checkinStatus.status}">${checkinStatus.text}</div>
+                                `;
+                                leaveListContent.appendChild(leaveItem);
+                                
+                                // 为每个请假项添加延迟动画
+                                setTimeout(() => {
+                                    leaveItem.style.opacity = '1';
+                                    leaveItem.style.transform = 'translateY(0)';
+                                }, 50 * (i + 1));
+                            }
+                        } else {
+                            const noRecordElement = document.createElement('p');
+                            noRecordElement.textContent = '该日期无请假记录';
+                            noRecordElement.style.opacity = '0';
+                            noRecordElement.style.transition = 'all 0.3s ease';
+                            leaveListContent.appendChild(noRecordElement);
+                            
+                            setTimeout(() => {
+                                noRecordElement.style.opacity = '1';
+                            }, 100);
+                        }
+                    } catch (error) {
+                        console.error('获取请假列表失败:', error);
+                        const errorElement = document.createElement('p');
+                        errorElement.textContent = '获取请假列表失败';
+                        errorElement.style.opacity = '0';
+                        errorElement.style.transition = 'all 0.3s ease';
+                        leaveListContent.appendChild(errorElement);
+                        
+                        setTimeout(() => {
+                            errorElement.style.opacity = '1';
+                        }, 100);
+                    }
+                    
+                    // 添加淡入动画
+                    setTimeout(() => {
+                        leaveListContent.style.opacity = '1';
+                    }, 50);
+                }, 200);
+            }
+            
+            // 获取签到状态
+            async function getCheckinStatus(dateKey, className, name) {
+                const checkDate = new Date(dateKey);
+                const now = new Date();
+                const checkTime = new Date(checkDate.getFullYear(), checkDate.getMonth(), checkDate.getDate(), 13, 0, 0);
+                
+                // 检查是否在签到时间范围内
+                const isWithinCheckinTime = now >= new Date(checkDate.getFullYear(), checkDate.getMonth(), checkDate.getDate(), 12, 0, 0) && now <= checkTime;
+                
+                try {
+                    const response = await fetch(`${API_BASE_URL}/checkin/status`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ class_name: className, name, date: dateKey })
+                    });
+                    const data = await response.json();
+                    
+                    // 13:00后，未签到状态自动更新为"缺勤"
+                    if (now > checkTime && data.status === 'not-checked-in') {
+                        return { status: 'absent', text: '缺勤' };
+                    }
+                    
+                    // 12:00-13:00期间显示签到状态
+                    if (isWithinCheckinTime) {
+                        return data;
+                    }
+                    
+                    // 非签到时间段不显示签到状态
+                    return { status: '', text: '' };
+                } catch (error) {
+                    console.error('获取签到状态失败:', error);
+                    // 13:00后，未签到状态自动更新为"缺勤"
+                    if (now > checkTime) {
+                        return { status: 'absent', text: '缺勤' };
+                    }
+                    // 12:00-13:00期间显示未签到
+                    if (isWithinCheckinTime) {
+                        return { status: 'not-checked-in', text: '未签到' };
+                    }
+                    // 非签到时间段不显示签到状态
+                    return { status: '', text: '' };
+                }
+            }
+            
+            // 绑定事件
+            function bindEvents() {
+                // 实现关闭按钮的滑动交互
+                const closeButton = document.getElementById('close-admin');
+                const closeButtonContainer = document.getElementById('close-button-container');
+                let startX = 0;
+                let isDragging = false;
+                
+                // 触摸事件
+                closeButtonContainer.addEventListener('touchstart', function(e) {
+                    startX = e.touches[0].clientX;
+                    isDragging = true;
+                });
+                
+                closeButtonContainer.addEventListener('touchmove', function(e) {
+                    if (!isDragging) return;
+                    const currentX = e.touches[0].clientX;
+                    const diffX = startX - currentX;
+                    
+                    // 向左滑动时显示关闭按钮
+                    if (diffX > 30) {
+                        closeButton.classList.add('active');
+                    } else if (diffX < -10) {
+                        closeButton.classList.remove('active');
+                    }
+                });
+                
+                closeButtonContainer.addEventListener('touchend', function() {
+                    isDragging = false;
+                });
+                
+                // 鼠标事件
+                closeButtonContainer.addEventListener('mousedown', function(e) {
+                    startX = e.clientX;
+                    isDragging = true;
+                });
+                
+                closeButtonContainer.addEventListener('mousemove', function(e) {
+                    if (!isDragging) return;
+                    const currentX = e.clientX;
+                    const diffX = startX - currentX;
+                    
+                    // 向左滑动时显示关闭按钮
+                    if (diffX > 30) {
+                        closeButton.classList.add('active');
+                    } else if (diffX < -10) {
+                        closeButton.classList.remove('active');
+                    }
+                });
+                
+                closeButtonContainer.addEventListener('mouseup', function() {
+                    isDragging = false;
+                });
+                
+                closeButtonContainer.addEventListener('mouseleave', function() {
+                    isDragging = false;
+                });
+                
+                // 监听姓名输入变化，实现用户切换功能
+                document.getElementById('name-input').addEventListener('input', function() {
+                    renderCalendar(currentDate, 'calendar-days', 'current-month');
+                    updateCheckinButton();
+                    updateDeleteButtonVisibility();
+                });
+                
+                // 监听班级输入变化，实现用户切换功能
+                document.getElementById('class-input').addEventListener('input', function() {
+                    renderCalendar(currentDate, 'calendar-days', 'current-month');
+                    updateCheckinButton();
+                    updateDeleteButtonVisibility();
+                });
+                
+                // 监听密码输入变化
+                document.getElementById('user-password').addEventListener('input', function() {
+                    updateDeleteButtonVisibility();
+                });
+                
+                // 更新删除按钮可见性
+                function updateDeleteButtonVisibility() {
+                    const className = document.getElementById('class-input').value;
+                    const name = document.getElementById('name-input').value;
+                    const password = document.getElementById('user-password').value;
+                    const deleteButton = document.getElementById('delete-user');
+                    
+                    if (className && name && password) {
+                        deleteButton.style.display = 'inline-block';
+                    } else {
+                        deleteButton.style.display = 'none';
+                    }
+                }
+                
+                // 初始化删除按钮可见性
+                updateDeleteButtonVisibility();
+                
+                // 检查内容更新
+                checkContentUpdates();
+                
+                // 签到按钮点击事件
+                document.getElementById('checkin-btn').addEventListener('click', handleCheckin);
+                
+                // 反馈按钮点击事件
+                document.getElementById('feedback-btn').addEventListener('click', function() {
+                    const currentClass = document.getElementById('class-input').value;
+                    const currentName = document.getElementById('name-input').value;
+                    const password = document.getElementById('user-password').value;
+                    
+                    if (!currentClass || !currentName || !password) {
+                        // 未登录用户，触发登录流程
+                        showError('请先填写班级、姓名和密码');
+                        return;
+                    }
+                    
+                    // 标记内容为已查看
+                    markContentAsViewed();
+                    
+                    // 显示反馈提交模态窗口
+                    document.getElementById('feedback-modal').classList.add('active');
+                    document.getElementById('feedback-modal').style.opacity = '1';
+                    
+                    // 加载用户反馈历史
+                    loadUserFeedback();
+                });
+                
+                // 反馈标签页切换
+                document.getElementById('feedback-submit-tab').addEventListener('click', function() {
+                    document.getElementById('feedback-submit-content').style.display = 'block';
+                    document.getElementById('feedback-history-content').style.display = 'none';
+                    this.style.backgroundColor = '#4a6fa5';
+                    document.getElementById('feedback-history-tab').style.backgroundColor = '#666';
+                });
+                
+                document.getElementById('feedback-history-tab').addEventListener('click', function() {
+                    document.getElementById('feedback-submit-content').style.display = 'none';
+                    document.getElementById('feedback-history-content').style.display = 'block';
+                    this.style.backgroundColor = '#4a6fa5';
+                    document.getElementById('feedback-submit-tab').style.backgroundColor = '#666';
+                    // 加载用户反馈历史
+                    loadUserFeedback();
+                });
+                
+                // 关闭反馈模态窗口
+                document.getElementById('close-feedback').addEventListener('click', function() {
+                    const feedbackModal = document.getElementById('feedback-modal');
+                    feedbackModal.style.transition = 'opacity 0.3s ease';
+                    feedbackModal.style.opacity = '0';
+                    setTimeout(() => {
+                        feedbackModal.classList.remove('active');
+                        feedbackModal.style.opacity = '1';
+                    }, 300);
+                });
+                
+                // 取消反馈
+                document.getElementById('cancel-feedback').addEventListener('click', function() {
+                    const feedbackModal = document.getElementById('feedback-modal');
+                    feedbackModal.style.transition = 'opacity 0.3s ease';
+                    feedbackModal.style.opacity = '0';
+                    setTimeout(() => {
+                        feedbackModal.classList.remove('active');
+                        feedbackModal.style.opacity = '1';
+                    }, 300);
+                });
+                
+                // 提交反馈
+                document.getElementById('submit-feedback').addEventListener('click', async function() {
+                    const currentClass = document.getElementById('class-input').value;
+                    const currentName = document.getElementById('name-input').value;
+                    const type = document.getElementById('feedback-type').value;
+                    const content = document.getElementById('feedback-content').value;
+                    
+                    if (!content.trim()) {
+                        showError('请填写反馈内容');
+                        return;
+                    }
+                    
+                    try {
+                        const response = await fetch(`${API_BASE_URL}/feedback/add`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ class_name: currentClass, name: currentName, type, content })
+                        });
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            showSuccess('反馈提交成功');
+                            // 关闭模态窗口
+                            const feedbackModal = document.getElementById('feedback-modal');
+                            feedbackModal.style.transition = 'opacity 0.3s ease';
+                            feedbackModal.style.opacity = '0';
+                            setTimeout(() => {
+                                feedbackModal.classList.remove('active');
+                                feedbackModal.style.opacity = '1';
+                                // 清空表单
+                                document.getElementById('feedback-content').value = '';
+                            }, 300);
+                        } else {
+                            showError('反馈提交失败，请稍后重试');
+                        }
+                    } catch (error) {
+                        console.error('提交反馈失败:', error);
+                        showError('反馈提交失败，请稍后重试');
+                    }
+                });
+                
+                // 管理员反馈管理按钮
+                document.getElementById('admin-feedback-btn').addEventListener('click', async function() {
+                    // 显示管理员反馈模态窗口
+                    document.getElementById('admin-feedback-modal').classList.add('active');
+                    document.getElementById('admin-feedback-modal').style.opacity = '1';
+                    
+                    // 加载反馈列表
+                    try {
+                        const response = await fetch(`${API_BASE_URL}/feedback/all`);
+                        const data = await response.json();
+                        const feedback = data.feedback || [];
+                        
+                        const feedbackList = document.getElementById('feedback-list');
+                        feedbackList.innerHTML = '';
+                        
+                        if (feedback.length === 0) {
+                            feedbackList.innerHTML = '<p style="text-align: center; padding: 20px;">暂无反馈</p>';
+                            return;
+                        }
+                        
+                        feedback.forEach(item => {
+                            const feedbackItem = document.createElement('div');
+                            feedbackItem.style.padding = '10px';
+                            feedbackItem.style.borderBottom = '1px solid #eee';
+                            feedbackItem.style.cursor = 'pointer';
+                            feedbackItem.style.transition = 'background-color 0.2s ease';
+                            feedbackItem.onmouseover = function() {
+                                this.style.backgroundColor = '#f0f4f8';
+                            };
+                            feedbackItem.onmouseout = function() {
+                                this.style.backgroundColor = 'transparent';
+                            };
+                            feedbackItem.innerHTML = `
+                                <h4 style="margin-bottom: 5px;">${item.type === 'suggestion' ? '功能建议' : item.type === 'bug' ? 'Bug 反馈' : item.type === 'question' ? '问题咨询' : '其他'}</h4>
+                                <p style="margin-bottom: 5px; font-size: 14px; color: #666;">${item.content.substring(0, 50)}${item.content.length > 50 ? '...' : ''}</p>
+                                <p style="font-size: 12px; color: #999;">${item.class_name} - ${item.name} | ${new Date(item.timestamp).toLocaleString()}</p>
+                                <p style="font-size: 12px; color: ${item.status === 'replied' ? '#4caf50' : '#ff9800'};">${item.status === 'replied' ? '已回复' : '待处理'}</p>
+                            `;
+                            feedbackItem.onclick = function() {
+                                showFeedbackDetail(item);
+                            };
+                            feedbackList.appendChild(feedbackItem);
+                        });
+                    } catch (error) {
+                        console.error('获取反馈列表失败:', error);
+                        showError('获取反馈列表失败');
+                    }
+                });
+                
+                // 关闭管理员反馈模态窗口
+                document.getElementById('close-admin-feedback').addEventListener('click', function() {
+                    const adminFeedbackModal = document.getElementById('admin-feedback-modal');
+                    adminFeedbackModal.style.transition = 'opacity 0.3s ease';
+                    adminFeedbackModal.style.opacity = '0';
+                    setTimeout(() => {
+                        adminFeedbackModal.classList.remove('active');
+                        adminFeedbackModal.style.opacity = '1';
+                        // 隐藏详情
+                        document.getElementById('feedback-detail').style.display = 'none';
+                    }, 300);
+                });
+                
+                // 保存反馈回复
+                document.getElementById('save-feedback-reply').addEventListener('click', async function() {
+                    const feedbackId = this.dataset.feedbackId;
+                    const reply = document.getElementById('feedback-reply').value;
+                    
+                    if (!reply.trim()) {
+                        showError('请填写回复内容');
+                        return;
+                    }
+                    
+                    try {
+                        const response = await fetch(`${API_BASE_URL}/feedback/reply`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ id: feedbackId, reply })
+                        });
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            showSuccess('回复保存成功');
+                            // 重新加载反馈列表
+                            document.getElementById('admin-feedback-btn').click();
+                        } else {
+                            showError('回复保存失败，请稍后重试');
+                        }
+                    } catch (error) {
+                        console.error('保存回复失败:', error);
+                        showError('回复保存失败，请稍后重试');
+                    }
+                });
+                
+                // 显示反馈详情
+                function showFeedbackDetail(item) {
+                    document.getElementById('feedback-detail-title').textContent = `${item.type === 'suggestion' ? '功能建议' : item.type === 'bug' ? 'Bug 反馈' : item.type === 'question' ? '问题咨询' : '其他'}`;
+                    document.getElementById('feedback-detail-content').textContent = item.content;
+                    document.getElementById('feedback-detail-info').textContent = `${item.class_name} - ${item.name} | ${new Date(item.timestamp).toLocaleString()}`;
+                    document.getElementById('feedback-reply').value = item.reply || '';
+                    document.getElementById('save-feedback-reply').dataset.feedbackId = item.id;
+                    document.getElementById('feedback-detail').style.display = 'block';
+                }
+                
+                // 加载用户反馈历史
+                async function loadUserFeedback() {
+                    const currentClass = document.getElementById('class-input').value;
+                    const currentName = document.getElementById('name-input').value;
+                    
+                    if (!currentClass || !currentName) {
+                        return;
+                    }
+                    
+                    try {
+                        const response = await fetch(`${API_BASE_URL}/feedback/user`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ class_name: currentClass, name: currentName })
+                        });
+                        const data = await response.json();
+                        const feedback = data.feedback || [];
+                        
+                        const userFeedbackList = document.getElementById('user-feedback-list');
+                        userFeedbackList.innerHTML = '';
+                        
+                        if (feedback.length === 0) {
+                            userFeedbackList.innerHTML = '<p style="text-align: center; padding: 20px;">暂无反馈记录</p>';
+                            return;
+                        }
+                        
+                        feedback.forEach(item => {
+                            // 检查是否已读
+                            const userKey = `${currentClass}-${currentName}`;
+                            const readStatus = localStorage.getItem(`feedback_read_${userKey}_${item.id}`) || 'unread';
+                            
+                            const feedbackItem = document.createElement('div');
+                            feedbackItem.style.padding = '15px';
+                            feedbackItem.style.borderBottom = '1px solid #eee';
+                            feedbackItem.style.cursor = 'pointer';
+                            feedbackItem.style.transition = 'background-color 0.2s ease';
+                            feedbackItem.onmouseover = function() {
+                                this.style.backgroundColor = '#f0f4f8';
+                            };
+                            feedbackItem.onmouseout = function() {
+                                this.style.backgroundColor = 'transparent';
+                            };
+                            
+                            feedbackItem.innerHTML = `
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                                    <h4 style="margin: 0;">${item.type === 'suggestion' ? '功能建议' : item.type === 'bug' ? 'Bug 反馈' : item.type === 'question' ? '问题咨询' : '其他'}</h4>
+                                    <span style="font-size: 12px; color: ${readStatus === 'unread' ? '#ff6b6b' : '#999'};">
+                                        ${readStatus === 'unread' ? '未读' : '已读'}
+                                    </span>
+                                </div>
+                                <p style="margin: 0 0 10px 0; font-size: 14px; color: #666;">${item.content.substring(0, 100)}${item.content.length > 100 ? '...' : ''}</p>
+                                <p style="margin: 0 0 10px 0; font-size: 12px; color: #999;">提交时间：${new Date(item.timestamp).toLocaleString()}</p>
+                                <div style="margin-top: 10px; padding: 10px; background-color: #f9f9f9; border-radius: 5px; ${!item.reply ? 'display: none;' : ''}">
+                                    <h5 style="margin: 0 0 5px 0; font-size: 14px; color: #4a6fa5;">管理员回复：</h5>
+                                    <p style="margin: 0; font-size: 14px; color: #333;">${item.reply || ''}</p>
+                                </div>
+                            `;
+                            
+                            feedbackItem.onclick = function() {
+                                // 标记为已读
+                                if (readStatus === 'unread') {
+                                    localStorage.setItem(`feedback_read_${userKey}_${item.id}`, 'read');
+                                    // 更新显示
+                                    const statusElement = this.querySelector('span');
+                                    statusElement.textContent = '已读';
+                                    statusElement.style.color = '#999';
+                                }
+                            };
+                            
+                            userFeedbackList.appendChild(feedbackItem);
+                        });
+                    } catch (error) {
+                        console.error('获取反馈历史失败:', error);
+                        document.getElementById('user-feedback-list').innerHTML = '<p style="text-align: center; padding: 20px; color: #ff6b6b;">获取反馈历史失败</p>';
+                    }
+                }
+                
+                // 关闭成功提示按钮点击事件
+                document.getElementById('close-success').addEventListener('click', closeSuccess);
+                // 月份切换按钮
+                document.getElementById('prev-month').addEventListener('click', function() {
+                    currentDate.setMonth(currentDate.getMonth() - 1);
+                    renderCalendar(currentDate, 'calendar-days', 'current-month');
+                });
+                
+                document.getElementById('next-month').addEventListener('click', function() {
+                    currentDate.setMonth(currentDate.getMonth() + 1);
+                    renderCalendar(currentDate, 'calendar-days', 'current-month');
+                });
+                
+                // 管理员月份切换按钮
+                document.getElementById('admin-prev-month').addEventListener('click', function() {
+                    adminDate.setMonth(adminDate.getMonth() - 1);
+                    renderCalendar(adminDate, 'admin-calendar-days', 'admin-current-month');
+                });
+                
+                document.getElementById('admin-next-month').addEventListener('click', function() {
+                    adminDate.setMonth(adminDate.getMonth() + 1);
+                    renderCalendar(adminDate, 'admin-calendar-days', 'admin-current-month');
+                });
+                
+                // 日历日期右键事件委托
+                document.getElementById('calendar-days').addEventListener('contextmenu', function(e) {
+                    const dayElement = e.target.closest('.calendar-day');
+                    if (dayElement) {
+                        e.preventDefault();
+                        const dateKey = dayElement.dataset.dateKey;
+                        const day = parseInt(dayElement.dataset.day);
+                        const month = parseInt(dayElement.dataset.month);
+                        const year = parseInt(dayElement.dataset.year);
+                        showContextMenu(e, dateKey, day, month, year);
+                    }
+                });
+                
+                // 管理员日历点击事件委托
+                document.getElementById('admin-calendar-days').addEventListener('click', function(e) {
+                    const dayElement = e.target.closest('.calendar-day');
+                    if (dayElement) {
+                        const dateKey = dayElement.dataset.dateKey;
+                        showLeaveList(dateKey);
+                    }
+                });
+                
+                // 请假列表点击事件，进入全屏模式
+                document.getElementById('leave-list').addEventListener('click', function(e) {
+                    // 避免点击按钮时触发
+                    if (e.target.tagName === 'BUTTON') return;
+                    
+                    // 复制请假列表内容到全屏模式
+                    const leaveListContent = document.querySelector('.leave-list-content').innerHTML;
+                    document.getElementById('fullscreen-leave-list-content').innerHTML = leaveListContent;
+                    
+                    // 显示全屏模式
+                    const fullscreenLeaveList = document.getElementById('fullscreen-leave-list');
+                    fullscreenLeaveList.style.display = 'block';
+                    setTimeout(() => {
+                        fullscreenLeaveList.style.opacity = '1';
+                    }, 10);
+                });
+                
+                // 缩放按钮点击事件
+                document.querySelectorAll('.zoom-btn').forEach(button => {
+                    button.addEventListener('click', function() {
+                        const zoom = this.getAttribute('data-zoom');
+                        const fullscreenContent = document.querySelector('.fullscreen-content');
+                        fullscreenContent.style.transform = `scale(${parseInt(zoom) / 100})`;
+                        fullscreenContent.style.transformOrigin = 'top left';
+                        fullscreenContent.style.transition = 'transform 0.3s ease';
+                    });
+                });
+                
+                // 退出全屏按钮点击事件
+                document.getElementById('exit-fullscreen').addEventListener('click', function() {
+                    const fullscreenLeaveList = document.getElementById('fullscreen-leave-list');
+                    fullscreenLeaveList.style.opacity = '0';
+                    setTimeout(() => {
+                        fullscreenLeaveList.style.display = 'none';
+                    }, 300);
+                });
+                
+                // 管理员按钮
+                document.getElementById('admin-btn').addEventListener('click', function() {
+                    document.getElementById('password-modal').classList.add('active');
+                });
+                
+                // 日志功能
+                const logPanel = document.getElementById('log-panel');
+                const logList = document.getElementById('log-list');
+                const logPagination = document.getElementById('log-pagination');
+                const logSearch = document.getElementById('log-search');
+                const logType = document.getElementById('log-type');
+                
+                let logs = [];
+                let currentPage = 1;
+                const pageSize = 5;
+                
+                // 显示日志面板
+                document.getElementById('log-btn').addEventListener('click', function() {
+                    logPanel.style.display = 'block';
+                    setTimeout(() => {
+                        logPanel.style.opacity = '1';
+                    }, 10);
+                    loadLogs();
+                });
+                
+                // 关闭日志面板
+                document.getElementById('close-log').addEventListener('click', function() {
+                    logPanel.style.opacity = '0';
+                    setTimeout(() => {
+                        logPanel.style.display = 'none';
+                    }, 300);
+                });
+                
+                // 加载日志
+                async function loadLogs() {
+                    try {
+                        const response = await fetch(`${API_BASE_URL}/logs`);
+                        const data = await response.json();
+                        logs = data.logs || [];
+                        currentPage = 1;
+                        renderLogs();
+                    } catch (error) {
+                        console.error('获取日志失败:', error);
+                        logList.innerHTML = '<p style="text-align: center; padding: 20px; color: #ff6b6b;">获取日志失败</p>';
+                    }
+                }
+                
+                // 刷新日志
+                document.getElementById('log-refresh').addEventListener('click', function() {
+                    const refreshButton = this;
+                    refreshButton.classList.add('refreshing');
+                    loadLogs().finally(() => {
+                        refreshButton.classList.remove('refreshing');
+                    });
+                });
+                
+                // 搜索和筛选
+                logSearch.addEventListener('input', function() {
+                    currentPage = 1;
+                    renderLogs();
+                });
+                
+                logType.addEventListener('change', function() {
+                    currentPage = 1;
+                    renderLogs();
+                });
+                
+                // 渲染日志
+                function renderLogs() {
+                    const searchTerm = logSearch.value.toLowerCase();
+                    const selectedType = logType.value;
+                    
+                    // 过滤日志
+                    const filteredLogs = logs.filter(log => {
+                        const matchesSearch = log.user.toLowerCase().includes(searchTerm) ||
+                        log.content.toLowerCase().includes(searchTerm) ||
+                        log.ip.includes(searchTerm);
+                        const matchesType = selectedType === 'all' || log.type === selectedType;
+                        return matchesSearch && matchesType;
+                    });
+                    
+                    // 计算分页
+                    const totalPages = Math.ceil(filteredLogs.length / pageSize);
+                    const startIndex = (currentPage - 1) * pageSize;
+                    const pageLogs = filteredLogs.slice(startIndex, startIndex + pageSize);
+                    
+                    // 渲染日志列表
+                    logList.innerHTML = '';
+                    
+                    if (pageLogs.length === 0) {
+                        const noLogsElement = document.createElement('p');
+                        noLogsElement.textContent = '没有找到符合条件的日志记录';
+                        noLogsElement.style.textAlign = 'center';
+                        noLogsElement.style.padding = '20px';
+                        logList.appendChild(noLogsElement);
+                    } else {
+                        const logTable = document.createElement('table');
+                        logTable.style.width = '100%';
+                        logTable.style.borderCollapse = 'collapse';
+                        
+                        // 表头
+                        const thead = document.createElement('thead');
+                        const headerRow = document.createElement('tr');
+                        headerRow.style.backgroundColor = '#f0f4f8';
+                        headerRow.style.borderBottom = '2px solid #4a6fa5';
+                        
+                        const headers = ['时间', '用户', 'IP地址', '类型', '内容'];
+                        headers.forEach(header => {
+                            const th = document.createElement('th');
+                            th.textContent = header;
+                            th.style.padding = '10px';
+                            th.style.textAlign = 'left';
+                            headerRow.appendChild(th);
+                        });
+                        
+                        thead.appendChild(headerRow);
+                        logTable.appendChild(thead);
+                        
+                        // 表体
+                        const tbody = document.createElement('tbody');
+                        pageLogs.forEach(log => {
+                            const row = document.createElement('tr');
+                            row.style.borderBottom = '1px solid #eee';
+                            row.style.transition = 'background-color 0.2s ease';
+                            
+                            row.addEventListener('mouseover', function() {
+                                this.style.backgroundColor = '#f9f9f9';
+                            });
+                            
+                            row.addEventListener('mouseout', function() {
+                                this.style.backgroundColor = 'transparent';
+                            });
+                            
+                            const timeCell = document.createElement('td');
+                            timeCell.textContent = log.time;
+                            timeCell.style.padding = '10px';
+                            
+                            const userCell = document.createElement('td');
+                            userCell.textContent = log.user;
+                            userCell.style.padding = '10px';
+                            
+                            const ipCell = document.createElement('td');
+                            ipCell.textContent = log.ip;
+                            ipCell.style.padding = '10px';
+                            
+                            const typeCell = document.createElement('td');
+                            typeCell.textContent = log.type === 'login' ? '登录' : '操作';
+                            typeCell.style.padding = '10px';
+                            typeCell.style.color = log.type === 'login' ? '#4caf50' : '#4a6fa5';
+                            
+                            const contentCell = document.createElement('td');
+                            contentCell.textContent = log.content;
+                            contentCell.style.padding = '10px';
+                            
+                            row.appendChild(timeCell);
+                            row.appendChild(userCell);
+                            row.appendChild(ipCell);
+                            row.appendChild(typeCell);
+                            row.appendChild(contentCell);
+                            tbody.appendChild(row);
+                        });
+                        
+                        logTable.appendChild(tbody);
+                        logList.appendChild(logTable);
+                    }
+                    
+                    // 渲染分页
+                    renderPagination(totalPages);
+                }
+                
+                // 渲染分页
+                function renderPagination(totalPages) {
+                    logPagination.innerHTML = '';
+                    
+                    if (totalPages <= 1) return;
+                    
+                    // 上一页按钮
+                    const prevButton = document.createElement('button');
+                    prevButton.textContent = '上一页';
+                    prevButton.disabled = currentPage === 1;
+                    prevButton.style.padding = '5px 10px';
+                    prevButton.style.border = '1px solid #ddd';
+                    prevButton.style.borderRadius = '5px';
+                    prevButton.style.backgroundColor = '#fff';
+                    prevButton.style.cursor = currentPage === 1 ? 'not-allowed' : 'pointer';
+                    prevButton.style.transition = 'all 0.25s ease';
+                    
+                    prevButton.addEventListener('click', function() {
+                        if (currentPage > 1) {
+                            currentPage--;
+                            renderLogs();
+                        }
+                    });
+                    
+                    logPagination.appendChild(prevButton);
+                    
+                    // 页码按钮
+                    for (let i = 1; i <= totalPages; i++) {
+                        const pageButton = document.createElement('button');
+                        pageButton.textContent = i;
+                        pageButton.style.padding = '5px 10px';
+                        pageButton.style.border = '1px solid #ddd';
+                        pageButton.style.borderRadius = '5px';
+                        pageButton.style.backgroundColor = currentPage === i ? '#4a6fa5' : '#fff';
+                        pageButton.style.color = currentPage === i ? '#fff' : '#333';
+                        pageButton.style.cursor = 'pointer';
+                        pageButton.style.transition = 'all 0.25s ease';
+                        
+                        pageButton.addEventListener('click', function() {
+                            currentPage = i;
+                            renderLogs();
+                        });
+                        
+                        logPagination.appendChild(pageButton);
+                    }
+                    
+                    // 下一页按钮
+                    const nextButton = document.createElement('button');
+                    nextButton.textContent = '下一页';
+                    nextButton.disabled = currentPage === totalPages;
+                    nextButton.style.padding = '5px 10px';
+                    nextButton.style.border = '1px solid #ddd';
+                    nextButton.style.borderRadius = '5px';
+                    nextButton.style.backgroundColor = '#fff';
+                    nextButton.style.cursor = currentPage === totalPages ? 'not-allowed' : 'pointer';
+                    nextButton.style.transition = 'all 0.25s ease';
+                    
+                    nextButton.addEventListener('click', function() {
+                        if (currentPage < totalPages) {
+                            currentPage++;
+                            renderLogs();
+                        }
+                    });
+                    
+                    logPagination.appendChild(nextButton);
+                }
+                
+                // 密码提交
+                document.getElementById('password-submit').addEventListener('click', async function() {
+                    const password = document.getElementById('password-input').value;
+                    
+                    try {
+                        const response = await fetch(`${API_BASE_URL}/admin/validate`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ password })
+                        });
+                        const data = await response.json();
+                        
+                        if (data.valid) {
+                            // 记录管理员登录日志
+                            await addLoginLog('admin', '管理员登录系统');
+                            document.getElementById('password-modal').classList.remove('active');
+                            document.getElementById('admin-panel').classList.add('active');
+                            document.getElementById('password-input').value = '';
+                            // 启用删除本用户按钮
+                            document.getElementById('delete-user').disabled = false;
+                        } else {
+                            showError('密码错误，请重新输入');
+                        }
+                    } catch (error) {
+                        console.error('验证管理员密码失败:', error);
+                        showError('验证失败，请稍后重试');
+                    }
+                });
+                
+                // 密码取消
+                document.getElementById('password-cancel').addEventListener('click', function() {
+                    document.getElementById('password-modal').classList.remove('active');
+                    document.getElementById('password-input').value = '';
+                });
+                
+                // 关闭管理员面板
+                document.getElementById('close-admin').addEventListener('click', function() {
+                    document.getElementById('admin-panel').classList.remove('active');
+                });
+                
+                // 关闭界面按钮
+                document.getElementById('close-interface-btn').addEventListener('click', function() {
+                    // 安全退出管理员会话
+                    // 可以在这里添加清理临时数据的逻辑
+                    document.getElementById('admin-panel').classList.remove('active');
+                    // 可以选择返回登录界面或其他操作
+                });
+                
+                // 请假选项
+                document.getElementById('leave-option').addEventListener('click', async function() {
+                    const className = document.getElementById('class-input').value;
+                    const name = document.getElementById('name-input').value;
+                    const password = document.getElementById('user-password').value;
+                    
+                    if (!className || !name || !password) {
+                        showError('请填写班级、姓名和密码');
+                        contextMenu.classList.remove('active');
+                        return;
+                    }
+                    
+                    // 检查是否已设置密码
+                    const hasPwd = await hasPassword(className, name);
+                    if (!hasPwd) {
+                        // 首次设置密码
+                        const success = await setPassword(className, name, password);
+                        if (success) {
+                            showSuccess('密码设置成功');
+                        } else {
+                            showError('密码设置失败');
+                            contextMenu.classList.remove('active');
+                            return;
+                        }
+                    } else {
+                        // 验证现有密码
+                        const valid = await validatePassword(className, name, password);
+                        if (!valid) {
+                            showError('当前密码输入错误');
+                            contextMenu.classList.remove('active');
+                            return;
+                        }
+                        // 密码验证通过，启用删除本用户按钮
+                        document.getElementById('delete-user').disabled = false;
+                    }
+                    
+                    // 验证姓名是否为中文且不超过5个字符
+                    const nameRegex = /^[\u4e00-\u9fa5]{1,5}$/;
+                    if (!nameRegex.test(name)) {
+                        showError('姓名必须为1-5个中文字符');
+                        contextMenu.classList.remove('active');
+                        return;
+                    }
+                    
+                    // 添加请假记录
+                    try {
+                        const response = await fetch(`${API_BASE_URL}/leaves/add`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ class_name: className, name, date: selectedDay.dateKey })
+                        });
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            // 显示成功提示
+                            showSuccess('请假申请提交成功');
+                            // 更新日历
+                            renderCalendar(currentDate, 'calendar-days', 'current-month');
+                            contextMenu.classList.remove('active');
+                        } else {
+                            showError('该日期已经存在相同的请假记录，不能重复提交');
+                            contextMenu.classList.remove('active');
+                        }
+                    } catch (error) {
+                        console.error('提交请假申请失败:', error);
+                        showError('提交失败，请稍后重试');
+                        contextMenu.classList.remove('active');
+                    }
+                });
+                
+                // 撤销选项
+                document.getElementById('cancel-option').addEventListener('click', async function() {
+                    const className = document.getElementById('class-input').value;
+                    const name = document.getElementById('name-input').value;
+                    const password = document.getElementById('user-password').value;
+                    
+                    if (!className || !name || !password) {
+                        showError('请填写班级、姓名和密码');
+                        contextMenu.classList.remove('active');
+                        return;
+                    }
+                    
+                    // 检查是否已设置密码
+                    const hasPwd = await hasPassword(className, name);
+                    if (!hasPwd) {
+                        // 首次设置密码
+                        const success = await setPassword(className, name, password);
+                        if (success) {
+                            showSuccess('密码设置成功');
+                        } else {
+                            showError('密码设置失败');
+                            contextMenu.classList.remove('active');
+                            return;
+                        }
+                    } else {
+                        // 验证现有密码
+                        const valid = await validatePassword(className, name, password);
+                        if (!valid) {
+                            showError('当前密码输入错误');
+                            contextMenu.classList.remove('active');
+                            return;
+                        }
+                        // 密码验证通过，启用删除本用户按钮
+                        document.getElementById('delete-user').disabled = false;
+                    }
+                    
+                    // 移除请假记录
+                    try {
+                        const response = await fetch(`${API_BASE_URL}/leaves/delete`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ class_name: className, name, date: selectedDay.dateKey })
+                        });
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            // 显示成功提示
+                            showSuccess('请假申请已撤销');
+                            // 更新日历
+                            renderCalendar(currentDate, 'calendar-days', 'current-month');
+                            contextMenu.classList.remove('active');
+                        } else {
+                            showError('撤销失败，请稍后重试');
+                            contextMenu.classList.remove('active');
+                        }
+                    } catch (error) {
+                        console.error('撤销请假申请失败:', error);
+                        showError('撤销失败，请稍后重试');
+                        contextMenu.classList.remove('active');
+                    }
+                });
+                
+                // 点击空白处关闭上下文菜单
+                document.addEventListener('click', function(e) {
+                    if (!contextMenu.contains(e.target) && !e.target.closest('.calendar-day')) {
+                        contextMenu.classList.remove('active');
+                    }
+                });
+                
+                // 错误提示框关闭按钮
+                document.getElementById('error-close').addEventListener('click', function() {
+                    const errorModal = document.getElementById('error-modal');
+                    errorModal.style.transition = 'opacity 0.3s ease';
+                    errorModal.style.opacity = '0';
+                    setTimeout(function() {
+                        errorModal.classList.remove('active');
+                        errorModal.style.opacity = '1';
+                    }, 300);
+                });
+                
+                // 公告按钮点击事件
+                document.getElementById('announcement-btn').addEventListener('click', function() {
+                    const announcementModal = document.getElementById('announcement-modal');
+                    const savedAnnouncement = localStorage.getItem('announcement');
+                    if (savedAnnouncement) {
+                        document.getElementById('announcement-content').innerHTML = savedAnnouncement;
+                    } else {
+                        document.getElementById('announcement-content').innerHTML = '<p>暂无公告</p>';
+                    }
+                    announcementModal.classList.add('active');
+                    announcementModal.style.opacity = '1';
+                });
+                
+                // 关闭公告模态窗口
+                document.getElementById('close-announcement').addEventListener('click', function() {
+                    const announcementModal = document.getElementById('announcement-modal');
+                    announcementModal.style.transition = 'opacity 0.3s ease';
+                    announcementModal.style.opacity = '0';
+                    setTimeout(function() {
+                        announcementModal.classList.remove('active');
+                        announcementModal.style.opacity = '1';
+                    }, 300);
+                });
+                
+                // 使用说明按钮点击事件
+                document.getElementById('instructions-btn').addEventListener('click', function() {
+                    const instructionsModal = document.getElementById('instructions-modal');
+                    const savedInstructions = localStorage.getItem('instructions');
+                    if (savedInstructions) {
+                        document.getElementById('instructions-content').innerHTML = savedInstructions;
+                    } else {
+                        document.getElementById('instructions-content').innerHTML = '<p>暂无使用说明</p>';
+                    }
+                    instructionsModal.classList.add('active');
+                    instructionsModal.style.opacity = '1';
+                });
+                
+                // 关闭使用说明模态窗口
+                document.getElementById('close-instructions').addEventListener('click', function() {
+                    const instructionsModal = document.getElementById('instructions-modal');
+                    instructionsModal.style.transition = 'opacity 0.3s ease';
+                    instructionsModal.style.opacity = '0';
+                    setTimeout(function() {
+                        instructionsModal.classList.remove('active');
+                        instructionsModal.style.opacity = '1';
+                    }, 300);
+                });
+                
+                // 实现公告和使用说明区域的独立滚动
+                function enableIndependentScroll(elementId) {
+                    const element = document.getElementById(elementId);
+                    if (element) {
+                        element.addEventListener('wheel', function(e) {
+                            // 检查元素是否可滚动
+                            const isScrollable = element.scrollHeight > element.clientHeight;
+                            if (isScrollable) {
+                                // 检查是否到达滚动边界
+                                const atTop = element.scrollTop === 0 && e.deltaY < 0;
+                                const atBottom = element.scrollTop >= (element.scrollHeight - element.clientHeight) && e.deltaY > 0;
+                                
+                                // 只有在元素可滚动且未到达边界时才阻止默认行为
+                                if (!atTop && !atBottom) {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    // 手动控制滚动
+                                    element.scrollTop += e.deltaY;
+                                }
+                            }
+                        }, { passive: false });
+                    }
+                }
+                
+                // 为公告和使用说明内容区域启用独立滚动
+                enableIndependentScroll('announcement-content');
+                enableIndependentScroll('instructions-content');
+                
+                // 管理员公告按钮点击事件
+                document.getElementById('admin-announcement-btn').addEventListener('click', function() {
+                    const adminAnnouncementModal = document.getElementById('admin-announcement-modal');
+                    // 从localStorage加载公告内容
+                    const savedAnnouncement = localStorage.getItem('announcement');
+                    if (savedAnnouncement) {
+                        document.getElementById('announcement-text').value = savedAnnouncement;
+                    } else {
+                        document.getElementById('announcement-text').value = '';
+                    }
+                    adminAnnouncementModal.classList.add('active');
+                    adminAnnouncementModal.style.opacity = '1';
+                });
+                
+                // 关闭管理员公告模态窗口
+                document.getElementById('close-admin-announcement').addEventListener('click', function() {
+                    const adminAnnouncementModal = document.getElementById('admin-announcement-modal');
+                    adminAnnouncementModal.style.transition = 'opacity 0.3s ease';
+                    adminAnnouncementModal.style.opacity = '0';
+                    setTimeout(function() {
+                        adminAnnouncementModal.classList.remove('active');
+                        adminAnnouncementModal.style.opacity = '1';
+                    }, 300);
+                });
+                
+                // 保存公告
+                document.getElementById('save-announcement').addEventListener('click', function() {
+                    const announcementText = document.getElementById('announcement-text').value;
+                    localStorage.setItem('announcement', announcementText);
+                    showSuccess('公告保存成功');
+                    // 关闭模态窗口
+                    const adminAnnouncementModal = document.getElementById('admin-announcement-modal');
+                    adminAnnouncementModal.style.transition = 'opacity 0.3s ease';
+                    adminAnnouncementModal.style.opacity = '0';
+                    setTimeout(function() {
+                        adminAnnouncementModal.classList.remove('active');
+                        adminAnnouncementModal.style.opacity = '1';
+                    }, 300);
+                });
+                
+                // 删除公告
+                document.getElementById('delete-announcement').addEventListener('click', function() {
+                    if (confirm('确定要删除公告吗？')) {
+                        localStorage.removeItem('announcement');
+                        document.getElementById('announcement-text').value = '';
+                        showSuccess('公告删除成功');
+                    }
+                });
+                
+                // 管理员使用说明按钮点击事件
+                document.getElementById('admin-instructions-btn').addEventListener('click', function() {
+                    const adminInstructionsModal = document.getElementById('admin-instructions-modal');
+                    // 从localStorage加载使用说明内容
+                    const savedInstructions = localStorage.getItem('instructions');
+                    if (savedInstructions) {
+                        document.getElementById('instructions-text').value = savedInstructions;
+                    } else {
+                        document.getElementById('instructions-text').value = '';
+                    }
+                    adminInstructionsModal.classList.add('active');
+                    adminInstructionsModal.style.opacity = '1';
+                });
+                
+                // 关闭管理员使用说明模态窗口
+                document.getElementById('close-admin-instructions').addEventListener('click', function() {
+                    const adminInstructionsModal = document.getElementById('admin-instructions-modal');
+                    adminInstructionsModal.style.transition = 'opacity 0.3s ease';
+                    adminInstructionsModal.style.opacity = '0';
+                    setTimeout(function() {
+                        adminInstructionsModal.classList.remove('active');
+                        adminInstructionsModal.style.opacity = '1';
+                    }, 300);
+                });
+                
+                // 保存使用说明
+                document.getElementById('save-instructions').addEventListener('click', function() {
+                    const instructionsText = document.getElementById('instructions-text').value;
+                    localStorage.setItem('instructions', instructionsText);
+                    showSuccess('使用说明保存成功');
+                    // 关闭模态窗口
+                    const adminInstructionsModal = document.getElementById('admin-instructions-modal');
+                    adminInstructionsModal.style.transition = 'opacity 0.3s ease';
+                    adminInstructionsModal.style.opacity = '0';
+                    setTimeout(function() {
+                        adminInstructionsModal.classList.remove('active');
+                        adminInstructionsModal.style.opacity = '1';
+                    }, 300);
+                });
+                
+                // 删除使用说明
+                document.getElementById('delete-instructions').addEventListener('click', function() {
+                    if (confirm('确定要删除使用说明吗？')) {
+                        localStorage.removeItem('instructions');
+                        document.getElementById('instructions-text').value = '';
+                        showSuccess('使用说明删除成功');
+                    }
+                });
+                
+                // 加载公告和使用说明内容
+                function loadContent() {
+                    const savedAnnouncement = localStorage.getItem('announcement');
+                    const savedInstructions = localStorage.getItem('instructions');
+                    
+                    if (savedAnnouncement) {
+                        document.getElementById('announcement-content').innerHTML = savedAnnouncement;
+                    } else {
+                        document.getElementById('announcement-content').innerHTML = '<p>暂无公告</p>';
+                    }
+                    
+                    if (savedInstructions) {
+                        document.getElementById('instructions-content').innerHTML = savedInstructions;
+                    } else {
+                        document.getElementById('instructions-content').innerHTML = '<p>暂无使用说明</p>';
+                    }
+                }
+                
+                // 页面加载时加载内容
+                loadContent();
+                
+                // 删除本用户按钮点击事件
+                document.getElementById('delete-user').addEventListener('click', async function() {
+                    const className = document.getElementById('class-input').value;
+                    const name = document.getElementById('name-input').value;
+                    const password = document.getElementById('user-password').value;
+                    
+                    if (!className || !name || !password) {
+                        showError('请填写班级、姓名和密码');
+                        return;
+                    }
+                    
+                    // 操作确认
+                    if (!confirm('确定要删除当前用户吗？此操作不可恢复！')) {
+                        return;
+                    }
+                    
+                    // 验证密码
+                    const valid = await validatePassword(className, name, password);
+                    if (!valid) {
+                        showError('密码错误，无法删除用户');
+                        return;
+                    }
+                    
+                    // 调用API删除用户
+                    try {
+                        const response = await fetch(`${API_BASE_URL}/user/delete`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ class_name: className, name, password })
+                        });
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            showSuccess('用户删除成功');
+                            // 清空输入框
+                            document.getElementById('class-input').value = '';
+                            document.getElementById('name-input').value = '';
+                            document.getElementById('user-password').value = '';
+                            // 禁用删除按钮
+                            document.getElementById('delete-user').disabled = true;
+                            // 更新日历
+                            renderCalendar(currentDate, 'calendar-days', 'current-month');
+                        } else {
+                            showError('删除用户失败，请稍后重试');
+                        }
+                    } catch (error) {
+                        console.error('删除用户失败:', error);
+                        showError('删除用户失败，请稍后重试');
+                    }
+                });
+            }
+            
+            // 显示成功提示
+            function showSuccess(message) {
+                const successMessage = document.getElementById('success-message');
+                const successText = document.getElementById('success-text');
+                successText.textContent = message;
+                successMessage.style.display = 'flex';
+                
+                // 3秒后自动关闭
+                setTimeout(() => {
+                    successMessage.style.display = 'none';
+                }, 3000);
+            }
+            
+            // 关闭成功提示
+            function closeSuccess() {
+                document.getElementById('success-message').style.display = 'none';
+            }
+            
+            // 显示错误提示
+            function showError(message) {
+                const errorModal = document.getElementById('error-modal');
+                const errorMessage = document.getElementById('error-message');
+                errorMessage.textContent = message;
+                errorModal.classList.add('active');
+                errorModal.style.opacity = '1';
+                
+                // 3秒后自动关闭
+                setTimeout(function() {
+                    errorModal.style.transition = 'opacity 0.3s ease';
+                    errorModal.style.opacity = '0';
+                    setTimeout(function() {
+                        errorModal.classList.remove('active');
+                        errorModal.style.opacity = '1';
+                    }, 300);
+                }, 3000);
+            }
+        });
+    </script>
+</body>
+</html>
